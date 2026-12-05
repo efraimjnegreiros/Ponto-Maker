@@ -11,24 +11,16 @@ DATABASE_URL=postgresql://usuario:senha@host:porta/banco
 
 ```bash
 npm run install:all      # instala server e client
-npm run seed             # (opcional) recria as tabelas e popula com dados de exemplo
+npm run seed             # (opcional) APAGA o banco e recria só o administrador
 npm run dev:server       # API em http://localhost:3000
 npm run dev:client       # front em http://localhost:5173 (proxy /api → 3000)
 ```
 
 Produção (um só servidor): `npm run build && npm start` → http://localhost:3000.
 
-## Contas de demonstração (senha `123456`)
+## Acesso
 
-| Perfil | E-mail |
-|---|---|
-| Dono do sistema | dono@maismaker.com.br |
-| Administrador | admin@maismaker.com.br |
-| Gestão – Unidade Graças | gestao@maismaker.com.br |
-| Secretaria – Unidade Graças | secretaria@maismaker.com.br |
-| Gestão – Unidade Casa Amarela | gestao.casaamarela@maismaker.com.br |
-| Professor | ricardo.neto@maismaker.com.br |
-| Funcionário (porteiro) | porteiro@maismaker.com.br |
+Não há contas de demonstração. Com o banco vazio, o servidor cria o administrador `admin@maismaker.com.br` com uma senha aleatória, mostrada uma única vez no log (procure "PRIMEIRO ACESSO"). `npm run seed` apaga tudo e recria só o administrador (senha em `ADMIN_SENHA` ou aleatória, mostrada no terminal).
 
 ## Funcionalidades
 
