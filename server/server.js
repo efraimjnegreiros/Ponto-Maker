@@ -199,6 +199,15 @@ app.use((err, req, res, next) => {
   res.status(status).json({ erro: msg });
 });
 
-init().then(() => app.listen(PORT, () => {
+// Primeiro acesso: com o banco vazio, cria o dono do sistema com senha aleatória (mostrada uma única vez no log)
+async function criarPrimeiroAcesso() {
+  if ((await get('SELECT COUNT(*)::int AS n FROM usuarios')).n > 0) return;
+  const email = (process.env.ADMIN_EMAIL || 'admin@maismaker.com.br').toLowerCase();
+  const senha = crypto.randomBytes(9).toString('base64url');
+  await run("INSERT INTO usuarios (nome, email, senha, perfil) VALUES ('Administrador +Maker', ?, ?, 'dono')", [email, hashSenha(senha)]);
+  console.log(`\n=== PRIMEIRO ACESSO ===\nE-mail: ${email}\nSenha:  ${senha}\nTroque a senha em Equipe → Editar após entrar.\n======================\n`);
+}
+
+init().then(criarPrimeiroAcesso).then(() => app.listen(PORT, () => {
   console.log(`API do Ponto +Maker em http://localhost:${PORT}`);
 }));
