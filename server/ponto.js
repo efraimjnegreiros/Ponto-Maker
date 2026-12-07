@@ -193,7 +193,7 @@ module.exports = function ponto(app, h) {
   }
   // Funcionário que bate ponto, conferindo se faz parte da equipe da escola acompanhada
   async function carregarFuncionario(req, id) {
-    const u = await get(`SELECT id, nome, perfil, cargo, jornada_minutos, escola_id FROM usuarios WHERE id=? AND perfil IN ${PERFIS_SQL}`, [id]);
+    const u = await get(`SELECT id, nome, perfil, cargo, cpf, jornada_minutos, escola_id FROM usuarios WHERE id=? AND perfil IN ${PERFIS_SQL}`, [id]);
     if (!u) throw erro(404, 'Funcionário não encontrado');
     const e = escopo(req.user) ?? (Number(req.query.escola_id || req.body?.escola_id) || null);
     if (e !== null && !(await pertence(u.id, e))) throw erro(403, 'Funcionário de outra escola');
@@ -295,7 +295,7 @@ module.exports = function ponto(app, h) {
     let func, escolaFiltro = null;
     if (proprio) {
       if (!BATEM_PONTO.includes(req.user.perfil)) throw erro(400, 'Selecione o funcionário');
-      func = await get('SELECT id, nome, perfil, cargo, jornada_minutos, escola_id FROM usuarios WHERE id=?', [req.user.id]);
+      func = await get('SELECT id, nome, perfil, cargo, cpf, jornada_minutos, escola_id FROM usuarios WHERE id=?', [req.user.id]);
     } else {
       if (!ACOMPANHAM.includes(req.user.perfil)) throw erro(403, 'Sem permissão para ver o ponto de outros funcionários');
       func = await carregarFuncionario(req, req.query.usuario_id);

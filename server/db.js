@@ -91,6 +91,7 @@ CREATE TABLE IF NOT EXISTS sessoes (
 
 -- ---------- Ponto eletrônico dos funcionários da escola ----------
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS cargo TEXT;
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS cpf TEXT;
 ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS jornada_minutos INTEGER NOT NULL DEFAULT 480;  -- jornada diária (seg a sex)
 ALTER TABLE escolas ADD COLUMN IF NOT EXISTS ponto_latitude DOUBLE PRECISION;
 ALTER TABLE escolas ADD COLUMN IF NOT EXISTS ponto_longitude DOUBLE PRECISION;

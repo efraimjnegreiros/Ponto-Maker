@@ -144,29 +144,29 @@ app.get('/api/usuarios', equipe, wrap(async (req, res) => {
   if (perfil) { filtro += ' AND u.perfil = ?'; p.push(perfil); }
   res.json(await all(`
     SELECT u.id, u.nome, u.email, u.perfil, u.telefone, u.ativo, u.escola_id, e.nome AS escola,
-      u.cargo, u.jornada_minutos, ROUND(u.jornada_minutos / 60.0, 2)::float AS jornada_horas
+      u.cargo, u.cpf, u.jornada_minutos, ROUND(u.jornada_minutos / 60.0, 2)::float AS jornada_horas
     FROM usuarios u LEFT JOIN escolas e ON e.id=u.escola_id
     WHERE 1=1${filtro} ORDER BY e.nome, u.perfil, u.nome`, p));
 }));
 app.post('/api/usuarios', equipe, wrap(async (req, res) => {
-  const { nome, email, senha, perfil, telefone, cargo } = req.body;
+  const { nome, email, senha, perfil, telefone, cargo, cpf } = req.body;
   if (!nome || !email || !perfil) throw erro(400, 'Nome, e-mail e perfil são obrigatórios');
   checarPerfilAlvo(req, perfil);
   let escola_id = escopo(req.user) ?? (req.body.escola_id || null);
   if (['admin', 'dono'].includes(perfil)) escola_id = null;
   if (['gestao', 'secretaria', 'professor', 'funcionario'].includes(perfil) && !escola_id) throw erro(400, 'Informe a unidade do usuário');
-  const r = await run('INSERT INTO usuarios (nome, email, senha, perfil, telefone, escola_id, cargo, jornada_minutos) VALUES (?,?,?,?,?,?,?,?)',
-    [nome, email.toLowerCase(), hashSenha(senha || '123456'), perfil, telefone, escola_id, cargo || null, jornadaMinutos(req.body.jornada_horas)]);
+  const r = await run('INSERT INTO usuarios (nome, email, senha, perfil, telefone, escola_id, cargo, cpf, jornada_minutos) VALUES (?,?,?,?,?,?,?,?,?)',
+    [nome, email.toLowerCase(), hashSenha(senha || '123456'), perfil, telefone, escola_id, cargo || null, cpf || null, jornadaMinutos(req.body.jornada_horas)]);
   res.status(201).json(r);
 }));
 app.put('/api/usuarios/:id', equipe, wrap(async (req, res) => {
   const alvo = await carregarUsuario(req, req.params.id);
-  const { nome, email, perfil, telefone, ativo, senha, cargo } = req.body;
+  const { nome, email, perfil, telefone, ativo, senha, cargo, cpf } = req.body;
   if (alvo.id !== req.user.id) { checarPerfilAlvo(req, alvo.perfil); checarPerfilAlvo(req, perfil); }
   else if (perfil !== alvo.perfil) throw erro(403, 'Você não pode alterar o próprio perfil');
   const escola_id = isAdm(req.user) ? (['admin', 'dono'].includes(perfil) ? null : req.body.escola_id || null) : alvo.escola_id;
-  await run('UPDATE usuarios SET nome=?, email=?, perfil=?, telefone=?, ativo=?, escola_id=?, cargo=?, jornada_minutos=? WHERE id=?',
-    [nome, email.toLowerCase(), perfil, telefone, ativo ? 1 : 0, escola_id, cargo || null, jornadaMinutos(req.body.jornada_horas, alvo.jornada_minutos), alvo.id]);
+  await run('UPDATE usuarios SET nome=?, email=?, perfil=?, telefone=?, ativo=?, escola_id=?, cargo=?, cpf=?, jornada_minutos=? WHERE id=?',
+    [nome, email.toLowerCase(), perfil, telefone, ativo ? 1 : 0, escola_id, cargo || null, cpf || null, jornadaMinutos(req.body.jornada_horas, alvo.jornada_minutos), alvo.id]);
   if (senha) await run('UPDATE usuarios SET senha=? WHERE id=?', [hashSenha(senha), alvo.id]);
   res.json({ ok: true });
 }));

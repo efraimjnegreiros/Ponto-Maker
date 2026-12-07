@@ -2,6 +2,7 @@
 // Alunos, pais e responsáveis não têm acesso (o menu não aparece e a API recusa).
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { api, fmtData, getToken, hoje, PERFIS } from '../api';
+import { MASCARAS } from '../mascaras';
 import { Abas, Cabecalho, Campo, Carregando, Erro, Modal, Vazio, useApi, useToast } from '../ui';
 
 const BATEM = ['gestao', 'secretaria', 'professor', 'funcionario'];
@@ -291,7 +292,7 @@ function Espelho({ equipe, escolaId }) {
         <>
           <div className="so-imprimir espelho-topo">
             <h2>Espelho de ponto</h2>
-            <p><strong>{data.funcionario.nome}</strong>{data.funcionario.cargo ? ` · ${data.funcionario.cargo}` : ''} · {data.funcionario.escola}</p>
+            <p><strong>{data.funcionario.nome}</strong>{data.funcionario.cargo ? ` · ${data.funcionario.cargo}` : ''}{data.funcionario.cpf ? ` · CPF ${MASCARAS.cpf(data.funcionario.cpf)}` : ''} · {data.funcionario.escola}</p>
             <p>Período: {fmtData(data.de)} a {fmtData(data.ate)} · {data.usa_horarios ? 'Previsto conforme o horário de trabalho' : `Jornada diária: ${hhmm(data.funcionario.jornada_minutos)}`}</p>
           </div>
           <div className="kpis">

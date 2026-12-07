@@ -2,13 +2,21 @@
 import { useState } from 'react';
 import { api, PERFIS } from '../api';
 import { useApi, Cabecalho, Carregando, Erro, Modal, Campo, Vazio, useToast } from '../ui';
+import { MASCARAS, ATRIBUTOS, erroMascara } from '../mascaras';
 
 function Formulario({ campos, inicial, onSalvar, onCancelar }) {
   const [v, setV] = useState(inicial);
   const [salvando, setSalvando] = useState(false);
   const set = (k, val) => setV((x) => ({ ...x, [k]: val }));
+  // Valores que vieram do banco sem formatação aparecem já com a máscara
+  const valor = (c) => (c.mascara ? MASCARAS[c.mascara](v[c.nome]) : v[c.nome] ?? '');
   return (
-    <form className="form-grade" onSubmit={async (e) => { e.preventDefault(); setSalvando(true); try { await onSalvar(v); } finally { setSalvando(false); } }}>
+    <form className="form-grade" onSubmit={async (e) => {
+      e.preventDefault();
+      const fmt = { ...v };
+      for (const c of campos) if (c.mascara && !c.oculto?.(v)) fmt[c.nome] = MASCARAS[c.mascara](v[c.nome]) || null;
+      setSalvando(true); try { await onSalvar(fmt); } finally { setSalvando(false); }
+    }}>
       {campos.filter((c) => !c.oculto?.(v)).map((c) => (
         <Campo key={c.nome} label={c.rotulo + (c.obrigatorio ? ' *' : '')} dica={c.dica} largura={c.largura}>
           {c.tipo === 'select' ? (
@@ -19,7 +27,14 @@ function Formulario({ campos, inicial, onSalvar, onCancelar }) {
           ) : c.tipo === 'checkbox' ? (
             <input type="checkbox" checked={!!v[c.nome]} onChange={(e) => set(c.nome, e.target.checked)} />
           ) : (
-            <input type={c.tipo || 'text'} step={c.tipo === 'number' ? 'any' : undefined} value={v[c.nome] ?? ''} onChange={(e) => set(c.nome, e.target.value)} required={c.obrigatorio} />
+            <input type={c.tipo || 'text'} step={c.tipo === 'number' ? 'any' : undefined} value={valor(c)} required={c.obrigatorio}
+              {...(c.mascara ? ATRIBUTOS[c.mascara] : {})}
+              onChange={(e) => {
+                const val = c.mascara ? MASCARAS[c.mascara](e.target.value) : e.target.value;
+                if (c.mascara) e.target.setCustomValidity(erroMascara(c.mascara, val));
+                set(c.nome, val);
+              }}
+              onInvalid={c.mascara ? (e) => e.target.setCustomValidity(erroMascara(c.mascara, e.target.value) || (e.target.value ? '' : 'Preencha este campo')) : undefined} />
           )}
         </Campo>
       ))}
@@ -89,13 +104,13 @@ function Crud({ titulo, sub, rota, rotaLista, colunas, campos, novo, podeExcluir
 export function Escolas({ usuario }) {
   return (
     <Crud titulo="Unidades" sub="Unidades onde a equipe bate o ponto — cadastro exclusivo do administrador" rota="/escolas" podeExcluir={['dono', 'admin'].includes(usuario.perfil)}
-      colunas={[['nome', 'Unidade', (r) => <strong>{r.nome}</strong>], ['endereco', 'Endereço'], ['telefone', 'Telefone'],
+      colunas={[['nome', 'Unidade', (r) => <strong>{r.nome}</strong>], ['endereco', 'Endereço'], ['telefone', 'Telefone', (r) => MASCARAS.telefone(r.telefone) || '—'],
         ['equipe', 'Equipe'], ['gestores', 'Gestão', (r) => <span className="mudo pequeno">{r.gestores || <span className="selo ruim">sem gestor</span>}</span>]]}
       campos={[
         { nome: 'nome', rotulo: 'Nome', obrigatorio: true, largura: 2 },
-        { nome: 'telefone', rotulo: 'Telefone' }, { nome: 'cnpj', rotulo: 'CNPJ' },
+        { nome: 'telefone', rotulo: 'Telefone', mascara: 'telefone' }, { nome: 'cnpj', rotulo: 'CNPJ', mascara: 'cnpj' },
         { nome: 'endereco', rotulo: 'Endereço', largura: 2 },
-        { nome: 'cep', rotulo: 'CEP' }, { nome: 'cidade', rotulo: 'Cidade' }, { nome: 'uf', rotulo: 'UF' },
+        { nome: 'cep', rotulo: 'CEP', mascara: 'cep' }, { nome: 'cidade', rotulo: 'Cidade' }, { nome: 'uf', rotulo: 'UF', mascara: 'uf' },
       ]} />
   );
 }
@@ -131,14 +146,15 @@ export function Usuarios({ usuario }) {
         colunas={[
           ['nome', 'Nome', (r) => <><strong>{r.nome}</strong>{!r.ativo && <span className="selo neutro">inativo</span>}</>],
           ['perfil', 'Perfil', (r) => <span className={`tag perfil-${r.perfil}`}>{PERFIS[r.perfil]}</span>],
-          ['email', 'E-mail'], ['telefone', 'Telefone'],
+          ['email', 'E-mail'], ['telefone', 'Telefone', (r) => MASCARAS.telefone(r.telefone) || '—'],
           ['escola', 'Escola', (r) => <span className="pequeno mudo">{r.escola || '—'}{!adm && r.escola_id && r.escola_id !== usuario.escola_id ? ' (lotação principal)' : ''}</span>],
           ['vinculo', 'Vínculos', (r) => <span className="mudo pequeno">{r.cargo || '—'}</span>],
         ]}
         campos={(v) => [
           { nome: 'nome', rotulo: 'Nome', obrigatorio: true, largura: 2 },
           { nome: 'email', rotulo: 'E-mail', tipo: 'email', obrigatorio: true },
-          { nome: 'telefone', rotulo: 'Telefone' },
+          { nome: 'telefone', rotulo: 'Telefone', mascara: 'telefone' },
+          { nome: 'cpf', rotulo: 'CPF', mascara: 'cpf', dica: 'Aparece no espelho de ponto' },
           { nome: 'perfil', rotulo: 'Perfil de acesso', tipo: 'select', obrigatorio: true, opcoes: perfis },
           { nome: 'cargo', rotulo: 'Cargo / função', dica: 'Ex.: Porteiro, Merendeira, Coordenadora', oculto: (x) => !EQUIPE_PONTO.includes(x.perfil) },
           { nome: 'jornada_horas', rotulo: 'Jornada diária (horas)', tipo: 'number', dica: 'Usada no espelho só enquanto não houver horário definido em Ponto → Horários. Padrão: 8', oculto: (x) => !EQUIPE_PONTO.includes(x.perfil) },
