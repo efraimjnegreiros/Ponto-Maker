@@ -254,7 +254,14 @@ function Espelho({ equipe, escolaId }) {
   const [ate, setAte] = useState(ultimoDoMes(hoje()));
   const alvo = equipe ? usuarioId || equipe[0]?.id : null;
   const qs = new URLSearchParams({ de, ate, ...(alvo ? { usuario_id: alvo } : {}), ...(escolaId ? { escola_id: escolaId } : {}) }).toString();
-  const { data, erro } = useApi(equipe && !alvo ? null : `/ponto/espelho?${qs}`, [qs]);
+  const { data, erro, recarregar } = useApi(equipe && !alvo ? null : `/ponto/espelho?${qs}`, [qs]);
+  // Com a jornada em andamento, atualiza o espelho a cada minuto para as horas irem contando
+  const andamento = !!data?.dias?.some((d) => d.em_andamento);
+  useEffect(() => {
+    if (!andamento) return;
+    const t = setInterval(recarregar, 60000);
+    return () => clearInterval(t);
+  }, [andamento, recarregar]);
 
   const mudarMes = (n) => {
     const d = new Date(de + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n);
@@ -319,7 +326,7 @@ function Espelho({ equipe, escolaId }) {
                             {d.registros.map((r) => <span key={r.id} className={`chip-ponto lt-${base(r.tipo)} ${r.origem === 'ajuste' ? 'ajuste' : ''}`} title={`${TIPOS[r.tipo]}${r.origem === 'ajuste' ? ` (ajuste: ${r.justificativa})` : ''}`}>{hora(r.momento)}</span>)}
                             {d.atraso > 0 && <span className="selo ruim">atraso {d.atraso} min</span>}
                             {d.saida_antecipada > 0 && <span className="selo aviso">saiu {d.saida_antecipada} min antes</span>}
-                            {d.incompleto && <span className="selo aviso">incompleto</span>}
+                            {d.incompleto && <span className="selo aviso">incompleto</span>}{d.em_andamento && <span className="selo bom">em andamento</span>}
                           </span>
                         ) : d.falta ? <span className="selo ruim">Falta</span> : <span className="mudo">—</span>}
                       </td>

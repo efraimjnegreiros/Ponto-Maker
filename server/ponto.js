@@ -74,7 +74,7 @@ function calcularEstado(registros, agora = new Date()) {
 // Previsto = soma dos horários do dia da semana; sem horários cadastrados, usa a jornada diária de seg a sex.
 // Atraso = 1ª entrada depois do horário de entrada + tolerância; saída antecipada = última saída antes do horário.
 // Dia com previsto e sem registro (já passado) = falta. Cada intervalo conta no dia em que começou.
-function montarEspelho(registros, { de, ate, horarios = [], jornada = 480, tolerancia = 5, hoje = dataBR(new Date()) }) {
+function montarEspelho(registros, { de, ate, horarios = [], jornada = 480, tolerancia = 5, agora = new Date(), hoje = dataBR(agora) }) {
   const porDia = {};
   for (const h of horarios) (porDia[h.dia_semana] ||= []).push(h);
   const usaHorarios = horarios.length > 0;
@@ -100,7 +100,14 @@ function montarEspelho(registros, { de, ate, horarios = [], jornada = 480, toler
       delete abertos[k];
     }
   }
-  for (const r of Object.values(abertos)) { const d = dias.get(dataBR(r.momento)); if (d) d.incompleto = true; }
+  // Intervalo ainda aberto: se é a jornada em curso (menos de 16 h), conta até agora; senão, o dia fica incompleto
+  const BALDE = { expediente: 'expediente', almoco: 'almoco', pausa: 'pausas', extra: 'extra' };
+  for (const [k, r] of Object.entries(abertos)) {
+    const d = dias.get(dataBR(r.momento));
+    if (!d) continue;
+    const m = (ms(agora) - ms(r.momento)) / 60000;
+    if (m > 0 && m * 60000 < VENCIDO_MS) { d[BALDE[k]] += m; d.em_andamento = true; } else d.incompleto = true;
+  }
 
   const totais = { trabalhado: 0, previsto: 0, extra: 0, almoco: 0, pausas: 0, saldo: 0, faltas: 0, atrasos: 0, minutos_atraso: 0, saidas_antecipadas: 0 };
   const lista = [];
