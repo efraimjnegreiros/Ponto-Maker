@@ -100,13 +100,18 @@ function montarEspelho(registros, { de, ate, horarios = [], jornada = 480, toler
       delete abertos[k];
     }
   }
-  // Intervalo ainda aberto: se é a jornada em curso (menos de 16 h), conta até agora; senão, o dia fica incompleto
+  // Intervalo ainda aberto: se é a jornada em curso (menos de 16 h), conta até agora.
+  // Se ficou aberto (esqueceram de encerrar), conta até a última batida registrada depois dele e o dia fica incompleto.
   const BALDE = { expediente: 'expediente', almoco: 'almoco', pausa: 'pausas', extra: 'extra' };
+  const ordenados = [...registros].sort((a, b) => ms(a.momento) - ms(b.momento));
   for (const [k, r] of Object.entries(abertos)) {
     const d = dias.get(dataBR(r.momento));
     if (!d) continue;
-    const m = (ms(agora) - ms(r.momento)) / 60000;
-    if (m > 0 && m * 60000 < VENCIDO_MS) { d[BALDE[k]] += m; d.em_andamento = true; } else d.incompleto = true;
+    const agoraM = (ms(agora) - ms(r.momento)) / 60000;
+    if (agoraM > 0 && agoraM * 60000 < VENCIDO_MS) { d[BALDE[k]] += agoraM; d.em_andamento = true; continue; }
+    const ultima = ordenados.filter((x) => ms(x.momento) > ms(r.momento) && ms(x.momento) - ms(r.momento) < VENCIDO_MS).pop();
+    if (ultima) d[BALDE[k]] += (ms(ultima.momento) - ms(r.momento)) / 60000;
+    d.incompleto = true;
   }
 
   const totais = { trabalhado: 0, previsto: 0, extra: 0, almoco: 0, pausas: 0, saldo: 0, faltas: 0, atrasos: 0, minutos_atraso: 0, saidas_antecipadas: 0 };
